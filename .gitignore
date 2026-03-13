@@ -4,3 +4,8 @@ out/
 *.log
 .DS_Store
 .env
+
+# Plaintext demo sources (encrypt them, don't ship plaintext)
+content/*-demo.mp4
+content/*-demo.pdf
+content/*-demo.png
