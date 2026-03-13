@@ -1,0 +1,7 @@
+{
+  "_comment": "PROTOTYPE DEMO LICENSE – INSECURE. DO NOT USE IN PRODUCTION.",
+  "_notice": "This file contains a plaintext password for demonstration only. In production, replace with a signed per-USB key or online-activated token. See README for production recommendations.",
+  "version": "1",
+  "appId": "com.drb.player",
+  "password": "DRBdemo2024!"
+}

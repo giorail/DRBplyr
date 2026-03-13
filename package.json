@@ -1,7 +1,38 @@
 {
-  "name": "DRBplyr",
+  "name": "drbplyr",
   "version": "0.1.0",
-  "description": "USB offline player prototype (DRBplyr)",
+  "description": "USB offline player prototype for Driver Briefing (DRBplyr)",
   "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --windows"
+  },
+  "dependencies": {
+    "express": "^4.22.1"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.drb.player",
+    "productName": "DRBplyr",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "portable"
+      ]
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "content/**",
+      "license.json",
+      "node_modules/**"
+    ]
+  },
   "license": "MIT"
 }

@@ -4,3 +4,5 @@ out/
 *.log
 .DS_Store
 .env
+# Keep demo source files but exclude any large real content added locally
+# content/*-demo.mp4 and content/*-demo.pdf are committed as small sample assets

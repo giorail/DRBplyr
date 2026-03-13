@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self' http://127.0.0.1:13765; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; media-src http://127.0.0.1:13765 blob:; frame-src http://127.0.0.1:13765;" />
+  <title>DRBplyr – Driver Route Briefing Player</title>
+  <style>
+    /* ── Reset & base ───────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --yellow:   #f5c400;
+      --orange:   #e07000;
+      --red:      #c0392b;
+      --bg:       #0a0f14;
+      --panel:    #111820;
+      --card:     #182030;
+      --border:   #2a3a50;
+      --text:     #d8e8f8;
+      --muted:    #6080a0;
+      --radius:   8px;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* ── Screens ────────────────────────────────────────────────────────── */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+    }
+    .screen.active { display: flex; }
+
+    /* ── INTRO screen ───────────────────────────────────────────────────── */
+    #intro-screen {
+      background: #000;
+      align-items: center;
+      justify-content: center;
+    }
+    #intro-video {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+
+    /* ── MENU screen ────────────────────────────────────────────────────── */
+    #menu-screen {
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+    }
+
+    .menu-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 18px 32px;
+      background: var(--panel);
+      border-bottom: 2px solid var(--yellow);
+    }
+    .menu-header .logo-block {
+      display: flex;
+      flex-direction: column;
+    }
+    .logo-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: var(--yellow);
+      text-transform: uppercase;
+    }
+    .logo-sub {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .header-badge {
+      margin-left: auto;
+      padding: 6px 16px;
+      background: var(--red);
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .menu-body {
+      flex: 1;
+      display: flex;
+      gap: 0;
+      overflow: hidden;
+    }
+
+    /* Left sidebar */
+    .menu-sidebar {
+      width: 260px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0;
+      gap: 4px;
+    }
+    .sidebar-label {
+      padding: 6px 24px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .sidebar-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 24px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      text-align: left;
+      width: 100%;
+      border-left: 3px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .sidebar-btn:hover {
+      background: rgba(245,196,0,0.08);
+      border-left-color: var(--yellow);
+    }
+    .sidebar-btn .icon { font-size: 18px; }
+    .sidebar-btn .label { font-weight: 600; }
+    .sidebar-btn .sublabel { font-size: 11px; color: var(--muted); }
+
+    /* Main content area */
+    .menu-main {
+      flex: 1;
+      padding: 32px;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .run-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .run-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .run-card:hover {
+      border-color: var(--yellow);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(245,196,0,0.12);
+    }
+    .run-card .card-icon {
+      font-size: 28px;
+      margin-bottom: 4px;
+    }
+    .run-card .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .run-card .card-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .run-card .card-badge {
+      align-self: flex-start;
+      padding: 3px 10px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: rgba(245,196,0,0.15);
+      color: var(--yellow);
+      border: 1px solid rgba(245,196,0,0.3);
+    }
+
+    .mapbook-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: border-color 0.15s, transform 0.1s;
+      margin-top: 24px;
+    }
+    .mapbook-card:hover {
+      border-color: var(--orange);
+      transform: translateY(-2px);
+    }
+    .mapbook-card .card-icon { font-size: 36px; }
+    .mapbook-card .card-info .card-title { font-size: 17px; font-weight: 700; }
+    .mapbook-card .card-info .card-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* ── PLAYER screen ──────────────────────────────────────────────────── */
+    #player-screen {
+      background: #000;
+      flex-direction: column;
+    }
+
+    .player-topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .back-btn {
+      padding: 6px 14px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .back-btn:hover { border-color: var(--yellow); color: var(--yellow); }
+    .player-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .player-mode-badge {
+      margin-left: auto;
+      padding: 3px 10px;
+      border-radius: 3px;
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: rgba(192,57,43,0.2);
+      border: 1px solid var(--red);
+      color: var(--red);
+    }
+    .player-mode-badge.rev {
+      background: rgba(224,112,0,0.2);
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    .video-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      min-height: 0;
+    }
+    #main-video {
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* Custom controls bar */
+    .controls-bar {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px 14px;
+      flex-shrink: 0;
+    }
+
+    /* Seek bar */
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .time-display {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 95px;
+    }
+    .seek-bar-wrap {
+      flex: 1;
+      position: relative;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .seek-track {
+      width: 100%;
+      height: 5px;
+      background: var(--border);
+      border-radius: 3px;
+      position: relative;
+      overflow: hidden;
+    }
+    .seek-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: var(--yellow);
+      border-radius: 3px;
+      transition: width 0.05s linear;
+      pointer-events: none;
+    }
+    .seek-thumb {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 14px; height: 14px;
+      background: var(--yellow);
+      border-radius: 50%;
+      border: 2px solid #000;
+      pointer-events: none;
+    }
+
+    /* Buttons row */
+    .btn-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .ctrl-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 18px;
+      min-width: 52px;
+      transition: border-color 0.1s, background 0.1s;
+    }
+    .ctrl-btn:hover { border-color: var(--yellow); background: rgba(245,196,0,0.08); }
+    .ctrl-btn.active { border-color: var(--orange); background: rgba(224,112,0,0.15); color: var(--orange); }
+    .ctrl-btn .btn-label {
+      font-size: 9px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .ctrl-btn-big {
+      font-size: 24px;
+      padding: 10px 20px;
+    }
+
+    /* ── PDF screen ─────────────────────────────────────────────────────── */
+    #pdf-screen {
+      flex-direction: column;
+    }
+    #pdf-frame {
+      flex: 1;
+      border: none;
+      background: #fff;
+    }
+
+    /* ── Loading overlay ────────────────────────────────────────────────── */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10,15,20,0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 999;
+    }
+    #loading-overlay.visible { display: flex; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--yellow);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: var(--muted); font-size: 13px; letter-spacing: 2px; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Loading overlay ─────────────────────────────────────────────── -->
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <div class="loading-text">LOADING…</div>
+  </div>
+
+  <!-- ── INTRO screen ─────────────────────────────────────────────────── -->
+  <div id="intro-screen" class="screen active">
+    <video id="intro-video" autoplay muted playsinline></video>
+  </div>
+
+  <!-- ── MENU screen ──────────────────────────────────────────────────── -->
+  <div id="menu-screen" class="screen">
+    <div class="menu-header">
+      <div class="logo-block">
+        <div class="logo-title">DRBplyr</div>
+        <div class="logo-sub">Driver Route Briefing Player</div>
+      </div>
+      <div class="header-badge">Offline Mode</div>
+    </div>
+    <div class="menu-body">
+      <div class="menu-sidebar">
+        <div class="sidebar-label">Navigation</div>
+        <button class="sidebar-btn" id="btn-routes">
+          <span class="icon">🎬</span>
+          <div>
+            <div class="label">Route Videos</div>
+            <div class="sublabel">All available runs</div>
+          </div>
+        </button>
+        <button class="sidebar-btn" id="btn-mapbook-sidebar">
+          <span class="icon">🗺️</span>
+          <div>
+            <div class="label">Mapbook</div>
+            <div class="sublabel">Route PDF</div>
+          </div>
+        </button>
+      </div>
+      <div class="menu-main">
+        <div class="section-title">Route Videos</div>
+        <div class="run-grid" id="run-grid">
+          <!-- Run cards injected by JS -->
+        </div>
+        <div class="section-title" style="margin-top:32px;">Reference Material</div>
+        <div class="mapbook-card" id="btn-mapbook">
+          <div class="card-icon">📖</div>
+          <div class="card-info">
+            <div class="card-title">Route Mapbook</div>
+            <div class="card-desc">Encrypted PDF — scroll all route maps and signal positions</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PLAYER screen ────────────────────────────────────────────────── -->
+  <div id="player-screen" class="screen">
+    <div class="player-topbar">
+      <button class="back-btn" id="player-back">← Menu</button>
+      <div class="player-title" id="player-title">Route Video</div>
+      <div class="player-mode-badge" id="mode-badge">▶ FORWARD</div>
+    </div>
+
+    <div class="video-container">
+      <video id="main-video" playsinline></video>
+    </div>
+
+    <div class="controls-bar">
+      <!-- Seek bar -->
+      <div class="seek-row">
+        <div class="time-display" id="time-display">0:00 / 0:00</div>
+        <div class="seek-bar-wrap" id="seek-bar">
+          <div class="seek-track">
+            <div class="seek-fill" id="seek-fill"></div>
+          </div>
+          <div class="seek-thumb" id="seek-thumb"></div>
+        </div>
+      </div>
+
+      <!-- Control buttons -->
+      <div class="btn-row">
+        <!-- Frame back -->
+        <button class="ctrl-btn" id="btn-frame-back" title="Step back 1 frame">
+          <span class="btn-icon">⏮</span><div class="btn-label">Frame ◀</div>
+        </button>
+        <!-- Jump back 5 / 25s -->
+        <button class="ctrl-btn" id="btn-jump-back" title="Back 5s (Shift: 25s)">
+          <span class="btn-icon">◀◀</span><div class="btn-label">−5s</div>
+        </button>
+        <!-- Reverse play -->
+        <button class="ctrl-btn" id="btn-reverse" title="Reverse play">
+          <span class="btn-icon">◀</span><div class="btn-label">Rev</div>
+        </button>
+        <!-- Play/Pause -->
+        <button class="ctrl-btn ctrl-btn-big" id="btn-play" title="Play / Pause">
+          <span class="btn-icon">▶</span><div class="btn-label">Play</div>
+        </button>
+        <!-- Jump forward 5 / 25s -->
+        <button class="ctrl-btn" id="btn-jump-fwd" title="Forward 5s (Shift: 25s)">
+          <span class="btn-icon">▶▶</span><div class="btn-label">+5s</div>
+        </button>
+        <!-- Frame forward -->
+        <button class="ctrl-btn" id="btn-frame-fwd" title="Step forward 1 frame">
+          <span class="btn-icon">⏭</span><div class="btn-label">Frame ▶</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PDF screen ───────────────────────────────────────────────────── -->
+  <div id="pdf-screen" class="screen">
+    <div class="player-topbar">
+      <button class="back-btn" id="pdf-back">← Menu</button>
+      <div class="player-title">Route Mapbook</div>
+    </div>
+    <iframe id="pdf-frame" src="about:blank"></iframe>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
